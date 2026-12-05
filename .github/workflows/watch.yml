@@ -11,8 +11,7 @@ name: Cinema City watchdog
 # ať netrefí stejnou špičku.
 on:
   schedule:
-    - cron: "8,38 * * * *"
-    - cron: "21,51 * * * *"
+    - cron: "1,16,31,46 * * * *"
   workflow_dispatch:
     inputs:
       force_report:
