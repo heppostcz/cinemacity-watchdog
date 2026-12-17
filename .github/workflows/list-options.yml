@@ -1,0 +1,68 @@
+
+name: Seznam filmu a salu Cinema City
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Nacist nabidku Cinema City
+        run: |
+          python - <<'PY'
+          from datetime import date, timedelta
+          from watch import fetch_cinemas, fetch_dates, fetch_day
+
+          films = set()
+          halls = set()
+          attrs = set()
+          combinations = set()
+          cutoff = (date.today() + timedelta(days=30)).isoformat()
+
+          for cid, cinema in fetch_cinemas().items():
+              for day in fetch_dates(cid):
+                  if day > cutoff:
+                      continue
+                  day_films, events = fetch_day(cid, day)
+                  for event in events:
+                      film = day_films.get(event["filmId"], {})
+                      name = film.get("name", "")
+                      hall = event.get("auditorium") or ""
+
+                      if name:
+                          films.add(name)
+                          combinations.add((
+                              name, hall, cinema["displayName"]
+                          ))
+                      if hall:
+                          halls.add(hall)
+                      attrs.update(event.get("attributeIds") or [])
+
+          print("\n=== FILM_PATTERN - FILMY ===")
+          for value in sorted(films):
+              print(value)
+
+          print("\n=== AUDITORIUM_PATTERN - SALY ===")
+          for value in sorted(halls):
+              print(value)
+
+          print("\n=== ATRIBUTY PROJEKCI ===")
+          for value in sorted(attrs):
+              print(value)
+
+          print("\n=== FILM / SAL / KINO ===")
+          for values in sorted(combinations):
+              print(" | ".join(values))
+          PY
